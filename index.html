@@ -128,6 +128,7 @@
             <option value="Fire">Fire</option>
             <option value="Water">Water</option>
             <option value="Thunder">Thunder</option>
+            <option value="Ice">Ice</option>
             <option value="Dragon">Dragon</option>
           </select>
           <select id="filter-sort" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
@@ -586,10 +587,150 @@
         buddyLevel: "-",
         buddyPower: "-",
         notes: "Signature: Sandstorm Token (Lv.1/80)."
+      },
+      {
+        id: "char_13",
+        name: "Midori",
+        weaponType: "Long Sword",
+        element: "Fire",
+        role: "Assault",
+        level: 1,
+        owned: false,
+        power: 0,
+        atk: 0,
+        def: 0,
+        elemAtk: 0,
+        affinity: 0,
+        weaponName: "-",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "-",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "SSR Kojiro (Rekomendasi)",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Wishlist (SSR Limited). Fire Long Sword DPS dengan pengisian Spirit Gauge cepat."
+      },
+      {
+        id: "char_14",
+        name: "Haze",
+        weaponType: "Dual Blades",
+        element: "Thunder",
+        role: "Support",
+        level: 1,
+        owned: false,
+        power: 0,
+        atk: 0,
+        def: 0,
+        elemAtk: 0,
+        affinity: 0,
+        weaponName: "-",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "-",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "-",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Wishlist (SSR). Buffer terbaik untuk tim elemen apa saja (Affinity & Ele. Crit DMG)."
+      },
+      {
+        id: "char_15",
+        name: "Keres",
+        weaponType: "Dual Blades",
+        element: "Dragon",
+        role: "Disruptor",
+        level: 1,
+        owned: false,
+        power: 0,
+        atk: 0,
+        def: 0,
+        elemAtk: 0,
+        affinity: 0,
+        weaponName: "-",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "-",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "Devu (Rekomendasi)",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Wishlist. Spesialis Dragon Dual Blades, kebal knockback saat Demon Mode."
+      },
+      {
+        id: "char_16",
+        name: "Stylia",
+        weaponType: "Bow",
+        element: "Ice",
+        role: "Support",
+        level: 1,
+        owned: false,
+        power: 0,
+        atk: 0,
+        def: 0,
+        elemAtk: 0,
+        affinity: 0,
+        weaponName: "-",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "-",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "-",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Wishlist (Update Nov 2026). Utilitas tim & damage konsisten."
+      },
+      {
+        id: "char_17",
+        name: "Rhodes",
+        weaponType: "Hammer",
+        element: "Ice",
+        role: "Disruptor",
+        level: 1,
+        owned: false,
+        power: 0,
+        atk: 0,
+        def: 0,
+        elemAtk: 0,
+        affinity: 0,
+        weaponName: "-",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "-",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "-",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Wishlist. Hammer spesialis stun & knockdown kepala monster."
       }
     ];
 
-    const STORAGE_KEY = "mho_account_tracker_v3";
+    const STORAGE_KEY = "mho_account_tracker_v4";
     const THEME_KEY = "mho_theme_v1";
 
     // Theme toggle
@@ -649,6 +790,7 @@
         Fire: "bg-red-500/15 text-red-400 border-red-500/30",
         Water: "bg-sky-500/15 text-sky-400 border-sky-500/30",
         Thunder: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+        Ice: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
         Dragon: "bg-purple-500/15 text-purple-400 border-purple-500/30"
       };
       return map[el] || "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]";
@@ -726,7 +868,12 @@
                 </div>
                 <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${c.weaponType} • ${c.role}</div>
               </div>
-              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Lv.${c.level}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="toggleOwned('${c.id}')" class="text-xs font-medium px-2 py-0.5 rounded border cursor-pointer ${c.owned ? 'bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30' : 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]'}">
+                  ${c.owned ? 'Dimiliki' : 'Wishlist'}
+                </button>
+                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Lv.${c.level}</span>
+              </div>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg p-2">
@@ -760,6 +907,15 @@
         </div>
       `).join("");
     }
+
+    window.toggleOwned = function(id) {
+      const c = state.chars.find(x => x.id === id);
+      if (c) {
+        c.owned = !c.owned;
+        saveState();
+        renderRoster();
+      }
+    };
 
     window.openBuild = function(id) {
       state.selectedId = id;
