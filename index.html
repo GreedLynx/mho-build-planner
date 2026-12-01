@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MHO Build Planner &amp; Character Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b0f17;
+      --card: #131a26;
+      --border: #243044;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #f59e0b;
+      --primary-foreground: #0b0f17;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    html.light {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #d97706;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Monster Hunter Outlanders</h1>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Build Planner &amp; Tracker</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Kelola Adventurer, Equipment, Visage, Buddy, dan Squad 4-pemain. Data tersimpan otomatis di browser.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-theme" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          Tema: Gelap
+        </button>
+        <button id="btn-export" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          Export JSON
+        </button>
+        <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          Import JSON
+          <input id="input-import" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-reset" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--error)] hover:border-[var(--error)] transition-colors cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Stats -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="text-xs text-[var(--muted-foreground)]">Adventurer Dimiliki</div>
+        <div id="stat-owned" class="text-lg font-bold tabular-nums mt-0.5">0 / 12</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="text-xs text-[var(--muted-foreground)]">Power Tertinggi</div>
+        <div id="stat-top-power" class="text-lg font-bold tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="text-xs text-[var(--muted-foreground)]">Rata-rata Level</div>
+        <div id="stat-avg-lv" class="text-lg font-bold tabular-nums mt-0.5">Lv. 1</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="text-xs text-[var(--muted-foreground)]">Squad Aktif</div>
+        <div id="stat-squad" class="text-lg font-bold tabular-nums mt-0.5">0 / 4</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap">
+      <button data-tab="roster" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer">
+        Roster &amp; Tracker
+      </button>
+      <button data-tab="planner" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        Build Planner (Equip / Visage / Buddy)
+      </button>
+      <button data-tab="squad" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        Squad Builder (4-Slot)
+      </button>
+    </nav>
+
+    <!-- TAB 1: ROSTER & TRACKER -->
+    <main id="tab-roster" class="space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+          <div class="relative flex-1 min-w-0">
+            <input id="search-input" type="text" placeholder="Cari nama adventurer, senjata, visage, atau buddy..." class="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <button id="toggle-filters-btn" class="sm:hidden text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            Filter
+          </button>
+        </div>
+
+        <div id="filter-controls" class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select id="filter-status" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">Status: Semua</option>
+            <option value="owned">Dimiliki</option>
+            <option value="wishlist">Wishlist</option>
+          </select>
+          <select id="filter-element" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">Elemen: Semua</option>
+            <option value="Fire">Fire</option>
+            <option value="Water">Water</option>
+            <option value="Thunder">Thunder</option>
+            <option value="Dragon">Dragon</option>
+          </select>
+          <select id="filter-sort" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="level">Urutkan: Level Tertinggi</option>
+            <option value="power">Urutkan: Power Tertinggi</option>
+            <option value="name">Urutkan: Nama (A-Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="roster-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </main>
+
+    <!-- TAB 2: BUILD PLANNER -->
+    <main id="tab-planner" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Pilih Adventurer</label>
+            <select id="planner-char-select" class="w-full text-sm px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+          </div>
+
+          <div id="planner-char-info" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs"></div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Level</span>
+              <span id="planner-lv-label" class="font-mono font-semibold">Lv. 1</span>
+            </div>
+            <input id="planner-lv-range" type="range" min="1" max="80" value="1" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-semibold">Attributes (Equip + Base)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-[var(--muted-foreground)] mb-0.5">Equip Power</label>
+                <input id="stat-power" type="number" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--muted-foreground)] mb-0.5">Physical ATK</label>
+                <input id="stat-atk" type="number" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--muted-foreground)] mb-0.5">Defense</label>
+                <input id="stat-def" type="number" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--muted-foreground)] mb-0.5">Element ATK</label>
+                <input id="stat-elem" type="number" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs text-[var(--muted-foreground)] mb-0.5">Affinity (%)</label>
+                <input id="stat-aff" type="number" step="0.1" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <h2 class="text-sm font-bold">Equipment, Visage &amp; Buddy</h2>
+            <span id="save-indicator" class="text-xs text-[var(--success)] font-semibold hidden">Tersimpan!</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold">Senjata &amp; Armor Set</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="build-weapon" type="text" placeholder="Weapon" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="build-set" type="text" placeholder="Set Effect Aktif" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="armor-helm" type="text" placeholder="Helm" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="armor-mail" type="text" placeholder="Mail" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="armor-vambraces" type="text" placeholder="Vambraces / Gauntlets" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="armor-coil" type="text" placeholder="Coil" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="armor-greaves" type="text" placeholder="Greaves" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] sm:col-span-2" />
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-semibold">Visage Setup</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="visage-core" type="text" placeholder="Core Visage" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="visage-set" type="text" placeholder="Set Effect" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="visage-power" type="text" placeholder="Visage Power & Cost" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-semibold">Buddy</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="buddy-name" type="text" placeholder="Nama & Rarity" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="buddy-level" type="text" placeholder="Level" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <input id="buddy-power" type="text" placeholder="Power" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)]">
+            <label class="block text-xs font-semibold mb-1">Catatan Build / Target Upgrade</label>
+            <textarea id="build-notes" rows="2" placeholder="Catat bagian armor/visage yang mau di-upgrade selanjutnya..." class="w-full text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
+          </div>
+
+          <div class="flex justify-end pt-1">
+            <button id="btn-save-build" class="text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
+              Simpan Perubahan
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: SQUAD BUILDER -->
+    <main id="tab-squad" class="hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="squad-slots"></div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-bold">Analisis Sinergi Squad</h2>
+        <div id="squad-analysis" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    const INITIAL_DATA = [
+      {
+        id: "char_1",
+        name: "Fated Adventurer (Main)",
+        weaponType: "Long Sword / Dual Blades",
+        element: "Fire",
+        role: "Assault",
+        level: 80,
+        owned: true,
+        power: 6389,
+        atk: 1040,
+        def: 787,
+        elemAtk: 520,
+        affinity: 9.4,
+        weaponName: "Dawnlit Joyeuse (Fire) 14/14",
+        setEffect: "Anjanath Ember (2/3)",
+        helm: "Rath Heart Helm IV (11/11)",
+        mail: "Rathalos Mail IV (11/11)",
+        vambraces: "Jagras Vambraces V (12/12)",
+        coil: "Anja Coil V (12/12)",
+        greaves: "Anja Greaves V (12/12)",
+        visageCore: "Visage: Radiant Rathian (Lv.10)",
+        visageSet: "Ink of Flames (6/4)",
+        visagePower: "2076 • Cost 12/12",
+        buddyName: "SSR Kojiro",
+        buddyLevel: "Lv. 70/80",
+        buddyPower: "1839",
+        notes: "Main Fire build. Visage Elemental DMG +28.15%, Affinity +9.41%."
+      },
+      {
+        id: "char_2",
+        name: "Adventurer #2 (HBG Fire)",
+        weaponType: "Heavy Bowgun",
+        element: "Fire",
+        role: "Assault",
+        level: 80,
+        owned: true,
+        power: 4890,
+        atk: 720,
+        def: 750,
+        elemAtk: 360,
+        affinity: 6.2,
+        weaponName: "Power Shooter V (12/12)",
+        setEffect: "Great Girros's Command (1/2), Kulu-Ya-Ku's Skill (1/2)",
+        helm: "Rath Heart Helm IV (11/11)",
+        mail: "Rathalos Mail IV (10/11)",
+        vambraces: "Radiant Girros Vambraces V (11/12)",
+        coil: "Anja Coil IV (11/12)",
+        greaves: "Radiant Kulu Greaves V (12/12)",
+        visageCore: "Visage: Radiant Rathian (Lv.10)",
+        visageSet: "Ink of Resonance (3/4)",
+        visagePower: "1001 • Cost 12/12",
+        buddyName: "SR Banako",
+        buddyLevel: "Lv. 60/80",
+        buddyPower: "1045",
+        notes: "Lengkapi Ink of Resonance jadi 4/4 dan naikkan level sub-visage."
+      },
+      {
+        id: "char_3",
+        name: "Adventurer #3 (LS Fire)",
+        weaponType: "Long Sword",
+        element: "Fire",
+        role: "Support",
+        level: 80,
+        owned: true,
+        power: 4812,
+        atk: 595,
+        def: 761,
+        elemAtk: 298,
+        affinity: 5.1,
+        weaponName: "Wyvern Blade \"Blood\" IV (11/11)",
+        setEffect: "Diablos's Footing (2/2)",
+        helm: "Jagras Helm V (12/12)",
+        mail: "Rathalos Mail IV (11/11)",
+        vambraces: "Diablos Vambraces IV (11/11)",
+        coil: "Radiant Jagras Coil V (11/12)",
+        greaves: "Diablos Greaves IV (11/11)",
+        visageCore: "Visage: Anjanath (Lv.1)",
+        visageSet: "Ink of Grace (4/4)",
+        visagePower: "602 • Cost 11/12",
+        buddyName: "SR Ravinge",
+        buddyLevel: "Lv. 80/80",
+        buddyPower: "1399",
+        notes: "Buff squad +3.5% saat pakai buff skill (Core Anjanath). Buddy Ravinge max Lv.80."
+      },
+      {
+        id: "char_4",
+        name: "Luxheart",
+        weaponType: "Great Sword",
+        element: "Thunder",
+        role: "Disruptor",
+        level: 80,
+        owned: true,
+        power: 4780,
+        atk: 643,
+        def: 750,
+        elemAtk: 322,
+        affinity: 5.3,
+        weaponName: "Radiant Lightning Punisher IV (11/12)",
+        setEffect: "Paolumu's Presence (2/2)",
+        helm: "Kadachi Helm V (11/12)",
+        mail: "Lumu Mail IV (11/12)",
+        vambraces: "Girros Vambraces V (11/12)",
+        coil: "Radiant Girros Coil V (11/12)",
+        greaves: "Lumu Greaves IV (11/12)",
+        visageCore: "Visage: Rathalos (Lv.1)",
+        visageSet: "Ink of Guidance (5/4)",
+        visagePower: "699 • Cost 12/12",
+        buddyName: "SR Falee Hendsom",
+        buddyLevel: "Lv. 70/80",
+        buddyPower: "1156",
+        notes: "Fokus Thunder & part-break (Falee Hendsom +8% part break)."
+      },
+      {
+        id: "char_5",
+        name: "Pyro / Dragon GS",
+        weaponType: "Great Sword",
+        element: "Dragon",
+        role: "Assault",
+        level: 73,
+        owned: true,
+        power: 4992,
+        atk: 656,
+        def: 750,
+        elemAtk: 328,
+        affinity: 2.4,
+        weaponName: "Luminous Durandal (Dragon) (11/14)",
+        setEffect: "Radobaan's Bulwark (2/2), Rathalos's Weakness (2/3)",
+        helm: "Baan Helm IV (11/12)",
+        mail: "Anja Mail V (12/12)",
+        vambraces: "Baan Vambraces IV (11/12)",
+        coil: "Rathalos Coil IV (10/11)",
+        greaves: "Rathalos Greaves IV (11/11)",
+        visageCore: "Visage: Kushala Daora (Lv.1)",
+        visageSet: "Ink of Dragon (4/4)",
+        visagePower: "712 • Cost 9/12",
+        buddyName: "SR Icarus",
+        buddyLevel: "Lv. 70/80",
+        buddyPower: "1287",
+        notes: "Dragon DPS kuat (Ink of Dragon 4/4 +24% Dragon DMG setelah Ultimate)."
+      },
+      {
+        id: "char_6",
+        name: "Adventurer #6 (Lance Dragon)",
+        weaponType: "Lance",
+        element: "Dragon",
+        role: "Support",
+        level: 60,
+        owned: true,
+        power: 3797,
+        atk: 494,
+        def: 665,
+        elemAtk: 247,
+        affinity: 3.1,
+        weaponName: "Guild Crimson Crest Lance (Dragon) IV (10/10)",
+        setEffect: "Guild's Comeback (5/2)",
+        helm: "Guild Helm IV (10/10)",
+        mail: "Guild Mail IV (10/10)",
+        vambraces: "Guild Gauntlets IV (10/10)",
+        coil: "Guild Coil IV (10/10)",
+        greaves: "Guild Greaves IV (10/10)",
+        visageCore: "Visage: Radiant Jyuratodus (Lv.1)",
+        visageSet: "Ink of Protection (5/4)",
+        visagePower: "517 • Cost 9/12",
+        buddyName: "SR Blademaster",
+        buddyLevel: "Lv. 40/80",
+        buddyPower: "590",
+        notes: "Shielder/Tank Dragon dengan Ink of Protection 5/4 (squad DEF +10, DMG +4%)."
+      },
+      {
+        id: "char_7",
+        name: "Madelyn",
+        weaponType: "Bow",
+        element: "Water",
+        role: "Support",
+        level: 60,
+        owned: true,
+        power: 3935,
+        atk: 624,
+        def: 637,
+        elemAtk: 312,
+        affinity: 0,
+        weaponName: "Radiant Water Shot IV (11/12)",
+        setEffect: "Pukei-Pukei Territory (3/2)",
+        helm: "Radiant Pukei Hood IV (10/12)",
+        mail: "Radiant Pukei Mail IV (10/12)",
+        vambraces: "Radiant Jyura Vambraces II (7/12)",
+        coil: "Pukei Coil IV (10/12)",
+        greaves: "Radiant Pukei Greaves IV (10/12)",
+        visageCore: "Visage: Pukei-Pukei (Lv.10)",
+        visageSet: "Ink of Protection (6/4)",
+        visagePower: "492 • Cost 12/12",
+        buddyName: "SR Tidal Sound",
+        buddyLevel: "Lv. 20/80",
+        buddyPower: "333",
+        notes: "Healer/Support Water. Upgrade Radiant Jyura Vambraces & level Buddy Tidal Sound."
+      },
+      {
+        id: "char_8",
+        name: "Freya",
+        weaponType: "Great Sword",
+        element: "Fire",
+        role: "Assault",
+        level: 46,
+        owned: true,
+        power: 3797,
+        atk: 494,
+        def: 665,
+        elemAtk: 247,
+        affinity: 1.2,
+        weaponName: "Guild Crimson Crest Great Sword (Fire) IV (10/10)",
+        setEffect: "Guild's Comeback (5/2)",
+        helm: "Guild Helm IV (10/10)",
+        mail: "Guild Mail IV (10/10)",
+        vambraces: "Guild Gauntlets IV (10/10)",
+        coil: "Guild Coil IV (10/10)",
+        greaves: "Guild Greaves IV (10/10)",
+        visageCore: "Visage: Ruger Aidal (Lv.1)",
+        visageSet: "Ink of Flames (6/4)",
+        visagePower: "673 • Cost 11/12",
+        buddyName: "SR Sand Echo",
+        buddyLevel: "Lv. 20/80",
+        buddyPower: "313",
+        notes: "Prioritas tinggi untuk dinaikkan ke Lv.80 (Ink of Flames 6/4 sudah aktif)."
+      },
+      {
+        id: "char_9",
+        name: "Raya",
+        weaponType: "Dual Blades",
+        element: "Fire",
+        role: "Disruptor",
+        level: 42,
+        owned: true,
+        power: 1169,
+        atk: 157,
+        def: 340,
+        elemAtk: 79,
+        affinity: -4.3,
+        weaponName: "Blazing Hatchets I (5/12)",
+        setEffect: "Anjanath Ember (3/3), Kulu-Ya-Ku's Skill (2/2)",
+        helm: "Anja Helm I (5/12)",
+        mail: "Radiant Kulu Mail II (5/12)",
+        vambraces: "Anja Vambraces I (5/12)",
+        coil: "Radiant Kulu Coil II (5/12)",
+        greaves: "Anja Greaves I (5/12)",
+        visageCore: "Visage: Rathalos (Lv.1)",
+        visageSet: "Ink of Guidance (4/4)",
+        visagePower: "457 • Cost 12/12",
+        buddyName: "SR Barim",
+        buddyLevel: "Lv. 40/80",
+        buddyPower: "590",
+        notes: "Sub-DPS / Fire enabler."
+      },
+      {
+        id: "char_10",
+        name: "Pepper",
+        weaponType: "Heavy Bowgun",
+        element: "Water",
+        role: "Disruptor",
+        level: 40,
+        owned: true,
+        power: 3746,
+        atk: 507,
+        def: 673,
+        elemAtk: 255,
+        affinity: 15.0,
+        weaponName: "Radiant Jagras Assault II (6/12)",
+        setEffect: "Rathian's Instinct (3/3)",
+        helm: "Radiant Rathian Helm I (5/11)",
+        mail: "Radiant Rathian Mail I (4/11)",
+        vambraces: "Radiant Rathian Vambraces I (4/11)",
+        coil: "Hornetaur Coil IV (10/12)",
+        greaves: "Kadachi Greaves II (5/12)",
+        visageCore: "Belum dipasang",
+        visageSet: "Kosong (0/12)",
+        visagePower: "0 • Cost 0/12",
+        buddyName: "SSR Hoppy",
+        buddyLevel: "Lv. 1/80",
+        buddyPower: "145",
+        notes: "Signature: Sweet Dreams Locket (Lv.40/80). Belum pasang Visage, Buddy SSR Hoppy masih Lv.1!"
+      },
+      {
+        id: "char_11",
+        name: "Luka",
+        weaponType: "Bow",
+        element: "Thunder",
+        role: "Assault",
+        level: 1,
+        owned: true,
+        power: 4108,
+        atk: 710,
+        def: 665,
+        elemAtk: 353,
+        affinity: 15.0,
+        weaponName: "Belum dicatat",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "Belum dicatat",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "-",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Signature: Electrified Sight (Lv.1/80). Base stat tinggi, layak di-build untuk Thunder Bow."
+      },
+      {
+        id: "char_12",
+        name: "Ouyang Varen",
+        weaponType: "Lance",
+        element: "Water",
+        role: "Assault",
+        level: 1,
+        owned: true,
+        power: 4037,
+        atk: 709,
+        def: 665,
+        elemAtk: 353,
+        affinity: 15.0,
+        weaponName: "Belum dicatat",
+        setEffect: "-",
+        helm: "",
+        mail: "",
+        vambraces: "",
+        coil: "",
+        greaves: "",
+        visageCore: "Belum dicatat",
+        visageSet: "-",
+        visagePower: "-",
+        buddyName: "-",
+        buddyLevel: "-",
+        buddyPower: "-",
+        notes: "Signature: Sandstorm Token (Lv.1/80)."
+      }
+    ];
+
+    const STORAGE_KEY = "mho_account_tracker_v2";
+    const THEME_KEY = "mho_theme_v1";
+
+    // Theme toggle
+    const btnTheme = document.getElementById("btn-theme");
+    function applyTheme(theme) {
+      document.documentElement.classList.toggle("light", theme === "light");
+      btnTheme.textContent = theme === "light" ? "Tema: Terang" : "Tema: Gelap";
+      localStorage.setItem(THEME_KEY, theme);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    btnTheme.addEventListener("click", () => {
+      const next = document.documentElement.classList.contains("light") ? "dark" : "light";
+      applyTheme(next);
+    });
+
+    function createDefaultState() {
+      return {
+        chars: JSON.parse(JSON.stringify(INITIAL_DATA)),
+        squad: ["char_1", "char_4", "char_5", "char_7"],
+        selectedId: "char_1"
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.chars)) return createDefaultState();
+        return parsed;
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSummaryStats();
+    }
+
+    function updateSummaryStats() {
+      const owned = state.chars.filter(c => c.owned);
+      const topPower = state.chars.reduce((max, c) => Math.max(max, Number(c.power || 0)), 0);
+      const avgLv = owned.length ? Math.round(owned.reduce((s, c) => s + Number(c.level || 1), 0) / owned.length) : 0;
+      const squadCount = state.squad.filter(Boolean).length;
+
+      document.getElementById("stat-owned").textContent = `${owned.length} / ${state.chars.length}`;
+      document.getElementById("stat-top-power").textContent = topPower.toLocaleString("id-ID");
+      document.getElementById("stat-avg-lv").textContent = `Lv. ${avgLv}`;
+      document.getElementById("stat-squad").textContent = `${squadCount} / 4`;
+    }
+
+    function elemBadge(el) {
+      const map = {
+        Fire: "bg-red-500/15 text-red-400 border-red-500/30",
+        Water: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+        Thunder: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+        Dragon: "bg-purple-500/15 text-purple-400 border-purple-500/30"
+      };
+      return map[el] || "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]";
+    }
+
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabs = {
+      roster: document.getElementById("tab-roster"),
+      planner: document.getElementById("tab-planner"),
+      squad: document.getElementById("tab-squad")
+    };
+
+    function switchTab(name) {
+      Object.keys(tabs).forEach(k => tabs[k].classList.toggle("hidden", k !== name));
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.classList.toggle("border-[var(--primary)]", active);
+        btn.classList.toggle("text-[var(--foreground)]", active);
+        btn.classList.toggle("font-semibold", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+      if (name === "planner") renderPlanner();
+      if (name === "squad") renderSquad();
+    }
+
+    tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    document.getElementById("toggle-filters-btn").addEventListener("click", () => {
+      document.getElementById("filter-controls").classList.toggle("hidden");
+    });
+
+    const searchInput = document.getElementById("search-input");
+    const filterStatus = document.getElementById("filter-status");
+    const filterElement = document.getElementById("filter-element");
+    const filterSort = document.getElementById("filter-sort");
+
+    [searchInput, filterStatus, filterElement, filterSort].forEach(el => {
+      el.addEventListener("input", renderRoster);
+      el.addEventListener("change", renderRoster);
+    });
+
+    function renderRoster() {
+      const q = searchInput.value.trim().toLowerCase();
+      const st = filterStatus.value;
+      const el = filterElement.value;
+      const sort = filterSort.value;
+
+      let list = state.chars.filter(c => {
+        if (st === "owned" && !c.owned) return false;
+        if (st === "wishlist" && c.owned) return false;
+        if (el !== "all" && c.element !== el) return false;
+        if (q) {
+          const hay = `${c.name} ${c.weaponType} ${c.weaponName} ${c.visageSet} ${c.buddyName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === "power") return (b.power || 0) - (a.power || 0);
+        if (sort === "name") return a.name.localeCompare(b.name);
+        return (b.level || 0) - (a.level || 0) || (b.power || 0) - (a.power || 0);
+      });
+
+      const grid = document.getElementById("roster-grid");
+      grid.innerHTML = list.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-sm font-bold">${c.name}</h3>
+                  <span class="text-xs font-medium px-2 py-0.5 rounded-full border ${elemBadge(c.element)}">${c.element}</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${c.weaponType} • ${c.role}</div>
+              </div>
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Lv.${c.level}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg p-2">
+              <div>
+                <div class="text-[var(--muted-foreground)]">Power</div>
+                <div class="font-mono font-semibold">${Number(c.power).toLocaleString("id-ID")}</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">ATK</div>
+                <div class="font-mono font-semibold">${c.atk}</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Elem ATK</div>
+                <div class="font-mono font-semibold">${c.elemAtk}</div>
+              </div>
+            </div>
+
+            <div class="text-xs space-y-1 text-[var(--muted-foreground)]">
+              <div class="truncate"><strong class="text-[var(--foreground)]">Weapon:</strong> ${c.weaponName || "-"}</div>
+              <div class="truncate"><strong class="text-[var(--foreground)]">Visage:</strong> ${c.visageSet || "-"}</div>
+              <div class="truncate"><strong class="text-[var(--foreground)]">Buddy:</strong> ${c.buddyName || "-"} ${c.buddyLevel && c.buddyLevel !== "-" ? `(${c.buddyLevel})` : ""}</div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
+            <span class="text-xs text-[var(--muted-foreground)] truncate">${c.setEffect || "-"}</span>
+            <button onclick="openBuild('${c.id}')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Detail / Edit
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.openBuild = function(id) {
+      state.selectedId = id;
+      saveState();
+      switchTab("planner");
+    };
+
+    const charSelect = document.getElementById("planner-char-select");
+    function populateSelect() {
+      charSelect.innerHTML = state.chars.map(c =>
+        `<option value="${c.id}">${c.name} — Lv.${c.level} (${c.element})</option>`
+      ).join("");
+    }
+    populateSelect();
+
+    charSelect.addEventListener("change", () => {
+      state.selectedId = charSelect.value;
+      saveState();
+      renderPlanner();
+    });
+
+    const lvRange = document.getElementById("planner-lv-range");
+    lvRange.addEventListener("input", () => {
+      document.getElementById("planner-lv-label").textContent = `Lv. ${lvRange.value}`;
+    });
+
+    function renderPlanner() {
+      populateSelect();
+      const c = state.chars.find(x => x.id === state.selectedId) || state.chars[0];
+      charSelect.value = c.id;
+
+      document.getElementById("planner-char-info").innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-sm">${c.name}</span>
+          <span class="px-2 py-0.5 rounded-full border ${elemBadge(c.element)}">${c.element}</span>
+        </div>
+        <div class="text-[var(--muted-foreground)]">${c.weaponType} • ${c.role}</div>
+      `;
+
+      lvRange.value = c.level;
+      document.getElementById("planner-lv-label").textContent = `Lv. ${c.level}`;
+
+      document.getElementById("stat-power").value = c.power || 0;
+      document.getElementById("stat-atk").value = c.atk || 0;
+      document.getElementById("stat-def").value = c.def || 0;
+      document.getElementById("stat-elem").value = c.elemAtk || 0;
+      document.getElementById("stat-aff").value = c.affinity || 0;
+
+      document.getElementById("build-weapon").value = c.weaponName || "";
+      document.getElementById("build-set").value = c.setEffect || "";
+      document.getElementById("armor-helm").value = c.helm || "";
+      document.getElementById("armor-mail").value = c.mail || "";
+      document.getElementById("armor-vambraces").value = c.vambraces || "";
+      document.getElementById("armor-coil").value = c.coil || "";
+      document.getElementById("armor-greaves").value = c.greaves || "";
+
+      document.getElementById("visage-core").value = c.visageCore || "";
+      document.getElementById("visage-set").value = c.visageSet || "";
+      document.getElementById("visage-power").value = c.visagePower || "";
+
+      document.getElementById("buddy-name").value = c.buddyName || "";
+      document.getElementById("buddy-level").value = c.buddyLevel || "";
+      document.getElementById("buddy-power").value = c.buddyPower || "";
+
+      document.getElementById("build-notes").value = c.notes || "";
+    }
+
+    document.getElementById("btn-save-build").addEventListener("click", () => {
+      const c = state.chars.find(x => x.id === state.selectedId);
+      if (!c) return;
+      c.level = Number(lvRange.value);
+      c.power = Number(document.getElementById("stat-power").value || 0);
+      c.atk = Number(document.getElementById("stat-atk").value || 0);
+      c.def = Number(document.getElementById("stat-def").value || 0);
+      c.elemAtk = Number(document.getElementById("stat-elem").value || 0);
+      c.affinity = Number(document.getElementById("stat-aff").value || 0);
+
+      c.weaponName = document.getElementById("build-weapon").value.trim();
+      c.setEffect = document.getElementById("build-set").value.trim();
+      c.helm = document.getElementById("armor-helm").value.trim();
+      c.mail = document.getElementById("armor-mail").value.trim();
+      c.vambraces = document.getElementById("armor-vambraces").value.trim();
+      c.coil = document.getElementById("armor-coil").value.trim();
+      c.greaves = document.getElementById("armor-greaves").value.trim();
+
+      c.visageCore = document.getElementById("visage-core").value.trim();
+      c.visageSet = document.getElementById("visage-set").value.trim();
+      c.visagePower = document.getElementById("visage-power").value.trim();
+
+      c.buddyName = document.getElementById("buddy-name").value.trim();
+      c.buddyLevel = document.getElementById("buddy-level").value.trim();
+      c.buddyPower = document.getElementById("buddy-power").value.trim();
+      c.notes = document.getElementById("build-notes").value.trim();
+
+      saveState();
+      renderRoster();
+      const ind = document.getElementById("save-indicator");
+      ind.classList.remove("hidden");
+      setTimeout(() => ind.classList.add("hidden"), 2000);
+    });
+
+    function renderSquad() {
+      const container = document.getElementById("squad-slots");
+      container.innerHTML = state.squad.map((cid, idx) => {
+        const c = state.chars.find(x => x.id === cid);
+        const options = `<option value="">-- Kosong --</option>` + state.chars.map(x =>
+          `<option value="${x.id}" ${x.id === cid ? 'selected' : ''}>${x.name} (Lv.${x.level})</option>`
+        ).join("");
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[var(--muted-foreground)]">SLOT ${idx + 1}</span>
+              ${c ? `<span class="text-xs px-2 py-0.5 rounded-full border ${elemBadge(c.element)}">${c.element}</span>` : ''}
+            </div>
+            <select onchange="setSquadSlot(${idx}, this.value)" class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              ${options}
+            </select>
+            ${c ? `
+              <div class="text-xs space-y-1 pt-1 border-t border-[var(--border)]">
+                <div><span class="text-[var(--muted-foreground)]">Power:</span> <span class="font-mono font-semibold">${Number(c.power).toLocaleString("id-ID")}</span></div>
+                <div><span class="text-[var(--muted-foreground)]">Senjata:</span> ${c.weaponType}</div>
+                <div><span class="text-[var(--muted-foreground)]">Role:</span> ${c.role}</div>
+                <div><span class="text-[var(--muted-foreground)]">Visage:</span> ${c.visageSet}</div>
+                <div><span class="text-[var(--muted-foreground)]">Buddy:</span> ${c.buddyName}</div>
+              </div>
+            ` : `<div class="text-xs text-[var(--muted-foreground)] py-3 text-center">Pilih Adventurer</div>`}
+          </div>
+        `;
+      }).join("");
+
+      const members = state.squad.map(id => state.chars.find(x => x.id === id)).filter(Boolean);
+      const roles = { Assault: 0, Disruptor: 0, Support: 0 };
+      const elems = {};
+      let totalPower = 0;
+      members.forEach(m => {
+        roles[m.role] = (roles[m.role] || 0) + 1;
+        elems[m.element] = (elems[m.element] || 0) + 1;
+        totalPower += Number(m.power || 0);
+      });
+
+      const tips = [];
+      if (members.length < 4) tips.push("Isi 4 slot untuk tim penuh.");
+      if (roles.Support === 0 && members.length > 0) tips.push("Pertimbangkan membawa Support seperti Madelyn atau Adventurer #3.");
+      if (tips.length === 0) tips.push("Komposisi squad seimbang dengan total Power " + totalPower.toLocaleString("id-ID") + ".");
+
+      document.getElementById("squad-analysis").innerHTML = `
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold mb-1">Role &amp; Total Power</div>
+          <div class="text-[var(--muted-foreground)]">Assault: ${roles.Assault} • Disruptor: ${roles.Disruptor} • Support: ${roles.Support}</div>
+          <div class="font-mono font-semibold mt-1">Total Power: ${totalPower.toLocaleString("id-ID")}</div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold mb-1">Cakupan Elemen</div>
+          <div class="text-[var(--muted-foreground)]">${Object.keys(elems).length ? Object.entries(elems).map(([k,v]) => `${k} (${v})`).join(", ") : "Belum ada"}</div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold mb-1">Catatan Sinergi</div>
+          <div class="text-[var(--muted-foreground)]">${tips.join(" ")}</div>
+        </div>
+      `;
+    }
+
+    window.setSquadSlot = function(idx, val) {
+      state.squad[idx] = val;
+      saveState();
+      renderSquad();
+    };
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mho-account-tracker.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("input-import").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported && Array.isArray(imported.chars)) {
+            state = imported;
+            saveState();
+            renderRoster();
+            renderPlanner();
+            renderSquad();
+          }
+        } catch {
+          alert("File JSON tidak valid.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (confirm("Kembalikan semua data ke hasil pembacaan screenshot?")) {
+        state = createDefaultState();
+        saveState();
+        renderRoster();
+        renderPlanner();
+        renderSquad();
+      }
+    });
+
+    updateSummaryStats();
+    renderRoster();
+  </script>
+</body>
+</html>
